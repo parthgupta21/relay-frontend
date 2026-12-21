@@ -55,7 +55,7 @@ export default function Endpoints() {
       />
 
       {!endpoints ? (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {[0, 1, 2].map((i) => <Skeleton key={i} className="h-40 rounded-xl" />)}
         </div>
       ) : endpoints.length === 0 ? (
@@ -64,7 +64,7 @@ export default function Endpoints() {
           <CodeBlock label="curl" code={CURL} className="mt-4 w-full max-w-xl text-left" />
         </EmptyState>
       ) : (
-        <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {endpoints.map((endpoint) => (
             <li key={endpoint.id} className="relative flex flex-col gap-4 rounded-xl border bg-card p-4 transition-colors hover:border-foreground/20">
               <div className="flex items-start justify-between gap-2">

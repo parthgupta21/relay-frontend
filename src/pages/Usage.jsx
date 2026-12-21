@@ -33,17 +33,19 @@ function DailyChart({ days }) {
         <span>{formatDay(days[0].date)}</span>
         <span>{formatDay(days.at(-1).date)}</span>
       </div>
-      <table className="sr-only">
-        <caption>Events and delivery attempts per day, last 31 days (UTC)</caption>
-        <thead>
-          <tr><th scope="col">Date</th><th scope="col">Events</th><th scope="col">Delivery attempts</th></tr>
-        </thead>
-        <tbody>
-          {days.map((day) => (
-            <tr key={day.date}><th scope="row">{formatDay(day.date)}</th><td>{day.events}</td><td>{day.deliveries}</td></tr>
-          ))}
-        </tbody>
-      </table>
+      <div className="sr-only">
+        <table>
+          <caption>Events and delivery attempts per day, last 31 days (UTC)</caption>
+          <thead>
+            <tr><th scope="col">Date</th><th scope="col">Events</th><th scope="col">Delivery attempts</th></tr>
+          </thead>
+          <tbody>
+            {days.map((day) => (
+              <tr key={day.date}><th scope="row">{formatDay(day.date)}</th><td>{day.events}</td><td>{day.deliveries}</td></tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </section>
   )
 }
