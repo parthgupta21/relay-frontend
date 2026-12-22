@@ -231,7 +231,7 @@ export default function DestinationsPanel({ endpointId }) {
         open={dialog?.type === 'replay'}
         onOpenChange={closeDialog}
         title="Replay missed events?"
-        description={`Sends every stored event that never reached ${dialog?.destination?.name}, including events from while it was off. Events already delivered are skipped.`}
+        description={`Sends every event stored since ${dialog?.destination?.name} was added that never reached it, including events from while it was off. Events already delivered are skipped.`}
         confirmLabel="Replay"
         onConfirm={() => replay(dialog.destination)}
       />
