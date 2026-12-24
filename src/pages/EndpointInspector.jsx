@@ -172,6 +172,7 @@ export default function EndpointInspector() {
       setList((cur) => {
         if (cur?.key !== key) return key === currentKey.current ? { key, events: page.items, nextCursor: page.nextCursor } : cur
         const known = new Set(cur.events.map((e) => e.id))
+        if (!page.items.some((e) => known.has(e.id))) return { key, events: page.items, nextCursor: page.nextCursor }
         return { ...cur, events: [...page.items.filter((e) => !known.has(e.id)), ...cur.events] }
       })
       setSelectedId((s) => s ?? page.items[0]?.id ?? null)
