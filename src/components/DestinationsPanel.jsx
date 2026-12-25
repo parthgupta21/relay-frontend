@@ -33,7 +33,7 @@ function DestinationDialog({ endpointId, destination, onClose, onSaved }) {
   const [pending, setPending] = useState(false)
   const [error, setError] = useState(null)
 
-  const urlError = error?.details?.find((d) => d.path?.[0] === 'url')?.message
+  const urlError = error?.details?.find((d) => d.path === 'body.url')?.message
   const setHeader = (index, position, value) =>
     setHeaders((rows) => rows.map((row, i) => (i === index ? row.with(position, value) : row)))
 
