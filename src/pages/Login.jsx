@@ -50,6 +50,9 @@ export default function Login() {
         <Link to="/forgot-password" className="underline">Forgot password?</Link>
         <Link to="/register" className="underline">Create account</Link>
       </div>
+      <p className="text-center text-sm text-muted-foreground">
+        <Link to="/check-inbox" className="underline">Resend verification email</Link>
+      </p>
     </AuthCard>
   )
 }
