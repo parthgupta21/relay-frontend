@@ -23,7 +23,7 @@ export async function apiFetch(path, { method = 'GET', body, headers, signal } =
     throw new ApiError(0, 'NETWORK', 'Could not reach RELAY. Check your connection and try again.')
   }
   if (res.status === 401 && !path.startsWith('/auth/')) {
-    window.location.assign('/login')
+    window.dispatchEvent(new Event('relay:session-ended'))
     return new Promise(() => {})
   }
   if (res.status === 204) return null
