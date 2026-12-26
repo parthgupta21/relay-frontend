@@ -15,6 +15,8 @@ const STATES = {
   timeout: ['Timeout', 'text-destructive', 'bg-destructive'],
   network_error: ['Network error', 'text-destructive', 'bg-destructive'],
   blocked: ['Blocked', 'text-destructive', 'bg-destructive'],
+  failing: ['Failing', 'text-destructive', 'bg-destructive'],
+  paused: ['Paused', 'text-warning', 'bg-warning'],
 }
 
 export function ManualTag({ className }) {
