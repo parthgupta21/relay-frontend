@@ -67,6 +67,7 @@ This repo is the browser app only. The API, worker, MySQL and Redis live in [rel
 ### Destinations and deliveries
 
 - Add, edit, enable, disable and delete destinations: name, URL, timeout (1,000 to 30,000 ms) and custom headers.
+- **Failing** and **Paused** badges, and a row action that replays every event a destination missed.
 - The signing secret is shown once, on create or rotate, in a dialog with a copy button.
 - Validation errors from the API (`422` with `details`) show under the URL field.
 - Each event lists its deliveries with status, attempt count, last HTTP status and a `manual` tag for replays.

@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react'
-import { KeyRound, Pencil, Plus, Send, Trash2, X } from 'lucide-react'
+import { KeyRound, Pencil, Plus, RotateCw, Send, Trash2, X } from 'lucide-react'
 import { toast } from 'sonner'
-import { createDestination, deleteDestination, listDestinations, rotateSecret, updateDestination } from '@/api/destinations'
+import { createDestination, deleteDestination, listDestinations, replayMissed, rotateSecret, updateDestination } from '@/api/destinations'
 import ConfirmDialog from '@/components/ConfirmDialog'
 import EmptyState from '@/components/EmptyState'
 import ErrorMessage from '@/components/ErrorMessage'
 import SecretDialog from '@/components/SecretDialog'
+import StatusBadge from '@/components/StatusBadge'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
@@ -13,6 +14,7 @@ import { Label } from '@/components/ui/label'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Switch } from '@/components/ui/switch'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
+import { timeAgo } from '@/lib/utils'
 
 function IconAction({ label, onClick, children }) {
   return (
@@ -145,10 +147,22 @@ export default function DestinationsPanel({ endpointId }) {
     setToggling((ids) => [...ids, destination.id])
     try {
       replace(await updateDestination(destination.id, { isActive }))
+      if (isActive && destination.failingSince) {
+        toast.success(`${destination.name} is on again`, { action: { label: 'Replay missed events', onClick: () => setDialog({ type: 'replay', destination }) } })
+      }
     } catch (err) {
       toast.error(err.message)
     }
     setToggling((ids) => ids.filter((id) => id !== destination.id))
+  }
+
+  async function replay(destination) {
+    const { replayed, hasMore } = await replayMissed(destination.id)
+    if (replayed === 0) {
+      toast.info('No missed events to replay')
+      return
+    }
+    toast.success(`${replayed} ${replayed === 1 ? 'event' : 'events'} queued${hasMore ? '. Run it again for the rest' : ''}`)
   }
 
   const closeDialog = (open) => !open && setDialog((d) => ({ ...d, type: null }))
@@ -169,21 +183,36 @@ export default function DestinationsPanel({ endpointId }) {
         </EmptyState>
       ) : (
         <ul className="divide-y rounded-xl border bg-card">
-          {destinations.map((destination) => (
-            <li key={destination.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 p-4">
-              <div className="min-w-0 flex-1 basis-64 space-y-1">
-                <p className="font-medium">{destination.name}</p>
-                <p className="break-all font-mono text-xs text-muted-foreground">{destination.url}</p>
-              </div>
-              <span className="font-mono text-xs text-muted-foreground">{destination.timeoutMs} ms</span>
-              <Switch checked={destination.isActive} disabled={toggling.includes(destination.id)} onCheckedChange={(on) => toggle(destination, on)} aria-label={`${destination.name} active`} />
-              <div className="flex">
-                <IconAction label="Edit" onClick={() => setEditing(destination)}><Pencil /></IconAction>
-                <IconAction label="Rotate secret" onClick={() => setDialog({ type: 'rotate', destination })}><KeyRound /></IconAction>
-                <IconAction label="Delete" onClick={() => setDialog({ type: 'delete', destination })}><Trash2 /></IconAction>
-              </div>
-            </li>
-          ))}
+          {destinations.map((destination) => {
+            const failingFor = destination.failingSince && timeAgo(destination.failingSince)
+            return (
+              <li key={destination.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 p-4">
+                <div className="min-w-0 flex-1 basis-64 space-y-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <p className="font-medium">{destination.name}</p>
+                    {destination.failingSince && <StatusBadge status={destination.isActive ? 'failing' : 'paused'} />}
+                  </div>
+                  <p className="break-all font-mono text-xs text-muted-foreground">{destination.url}</p>
+                  {destination.failingSince && (
+                    <p className="text-xs text-muted-foreground">
+                      {failingFor.includes('ago') ? 'Failing, first seen ' : 'No successful delivery since '}
+                      <time dateTime={destination.failingSince} title={new Date(destination.failingSince).toLocaleString()}>{failingFor}</time>
+                    </p>
+                  )}
+                </div>
+                <span className="font-mono text-xs text-muted-foreground">{destination.timeoutMs} ms</span>
+                <Switch checked={destination.isActive} disabled={toggling.includes(destination.id)} onCheckedChange={(on) => toggle(destination, on)} aria-label={`${destination.name} active`} />
+                <div className="flex">
+                  {destination.isActive && (
+                    <IconAction label="Replay missed events" onClick={() => setDialog({ type: 'replay', destination })}><RotateCw /></IconAction>
+                  )}
+                  <IconAction label="Edit" onClick={() => setEditing(destination)}><Pencil /></IconAction>
+                  <IconAction label="Rotate secret" onClick={() => setDialog({ type: 'rotate', destination })}><KeyRound /></IconAction>
+                  <IconAction label="Delete" onClick={() => setDialog({ type: 'delete', destination })}><Trash2 /></IconAction>
+                </div>
+              </li>
+            )
+          })}
         </ul>
       )}
 
@@ -198,6 +227,14 @@ export default function DestinationsPanel({ endpointId }) {
         />
       )}
 
+      <ConfirmDialog
+        open={dialog?.type === 'replay'}
+        onOpenChange={closeDialog}
+        title="Replay missed events?"
+        description={`Sends every stored event that never reached ${dialog?.destination?.name}, including events from while it was off. Events already delivered are skipped.`}
+        confirmLabel="Replay"
+        onConfirm={() => replay(dialog.destination)}
+      />
       <ConfirmDialog
         open={dialog?.type === 'rotate'}
         onOpenChange={closeDialog}
