@@ -180,6 +180,7 @@ The `Dockerfile` builds the app with `node:22-slim` (`npm ci`, `npm run build`) 
 | ----------------------- | -------------------- | ------------------------------------ |
 | `RELAY_API_UPSTREAM`    | `http://api:3000`    | Target of `/api/` and `/socket.io/`. |
 | `RELAY_INGEST_UPSTREAM` | `http://ingest:3000` | Target of `/h/`.                     |
+| `RELAY_REAL_IP_FROM`    | `127.0.0.1`          | Address range of the Cloudflare Tunnel container. Only requests from it may set the client IP through `CF-Connecting-IP`. |
 
 What the config does:
 
@@ -191,7 +192,7 @@ What the config does:
 - **Caching.** `/assets/` gets `public, max-age=31536000, immutable`. Other static files get `no-cache`. Proxied paths get no `Cache-Control` from nginx.
 - **Rate limits (per client IP, `429` when exceeded).** `/api/` and `/socket.io/` allow 10 requests/s with bursts of 40 and 20. Non-GET requests to `/api/v1/auth/` (login, register, forgot/reset, verify, resend) also count against a stricter 10 requests/minute limit with a burst of 10. `GET /api/v1/auth/me` only uses the `/api/` limit. `/h/` allows 50 requests/s with a burst of 100. Static files are not rate limited. These limits live in nginx, so they work even if Redis or the backend limiter is down.
 - **Connections and timeouts.** At most 50 concurrent connections per client IP (`429` beyond that). `client_header_timeout`, `client_body_timeout` and `send_timeout` are 10 s and `keepalive_timeout` is 15 s, so slow clients are dropped. The 1 hour `proxy_read_timeout` on `/socket.io/` is a separate upstream timeout and is unaffected.
-- **Client IP behind another proxy.** The limits key on `$binary_remote_addr`. Behind an extra load balancer that is the balancer's IP, so every user shares one bucket unless the `real_ip` module is configured to read the real client address.
+- **Client IP behind another proxy.** The limits use the client IP. Behind Cloudflare Tunnel, set `RELAY_REAL_IP_FROM` to the range the tunnel connects from. Never set it to a range that clients can reach nginx from directly, because they could then fake their IP.
 - **HSTS.** `Strict-Transport-Security: max-age=31536000; includeSubDomains` is sent only when `X-Forwarded-Proto` is `https`.
 - **Compression.** `gzip` for CSS, JavaScript, JSON and SVG.
 - **Masked access log.** The logged path is the URI without the query string, and `/h/<slug>` is cut to its first 6 characters followed by `...`.
