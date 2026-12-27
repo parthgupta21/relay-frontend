@@ -3,11 +3,11 @@ import { toast } from 'sonner'
 import { updateEndpoint } from '@/api/endpoints'
 import ConfirmDialog from '@/components/ConfirmDialog'
 import ErrorMessage from '@/components/ErrorMessage'
+import TimeAgo from '@/components/TimeAgo'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { timeAgo } from '@/lib/utils'
 
 const SENDERS = {
   stripe: 'Stripe',
@@ -105,7 +105,7 @@ export default function SignatureCheck({ endpoint, onChange }) {
           </p>
           {lastRefusedAt && (
             <p className="mt-1 text-xs text-muted-foreground">
-              Last refused request: <time dateTime={lastRefusedAt} title={new Date(lastRefusedAt).toLocaleString()}>{timeAgo(lastRefusedAt)}</time>
+              Last refused request: <TimeAgo value={lastRefusedAt} />
             </p>
           )}
         </div>
