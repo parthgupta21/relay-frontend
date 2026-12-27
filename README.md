@@ -56,17 +56,20 @@ This repo is the browser app only. The API, worker, MySQL and Redis live in [rel
 ### Inspector
 
 - Tabs per endpoint: **Events**, **Destinations**, **Settings**.
-- Event list with method filter (`GET`, `POST`, `PUT`, `PATCH`, `DELETE`), cursor-based "Load more" and a manual refresh.
+- Event list with method filter (`GET`, `POST`, `PUT`, `PATCH`, `DELETE`, `HEAD`), text search in the body and path, cursor-based "Load more" and a manual refresh. A search looks through the newest events first and offers "Search older events" when there are more.
 - "Live" indicator while the socket is connected, "Reconnecting" otherwise.
 - Two-pane layout at `lg` (1024 px) and up. Below that, each row links to its own event page.
 - Event detail: method and path, received time, size, content type, source IP and idempotency key.
 - Body viewer with **Pretty** (highlighted JSON, when the body parses as JSON), **Raw** (UTF-8) and **Hex** (first 4 KB) views, plus copy and download.
 - Headers and query parameters as key/value tables.
 - Settings: rename, change the idempotency header, enable or disable the endpoint, rotate the slug, delete. Destructive actions go through a confirm dialog.
+- Signature check in the settings: Stripe, GitHub, Shopify, Razorpay or any HMAC-SHA256 header. Shows the last refused request.
 
 ### Destinations and deliveries
 
 - Add, edit, enable, disable and delete destinations: name, URL, timeout (1,000 to 30,000 ms) and custom headers.
+- Per destination: up to 10 filter conditions, a JSON body template, and a switch that adds the captured path and query to the URL.
+- Events that a filter holds back show a **Filtered** badge.
 - **Failing** and **Paused** badges, and a row action that replays every event a destination missed.
 - The signing secret is shown once, on create or rotate, in a dialog with a copy button.
 - Validation errors from the API (`422` with `details`) show under the URL field.
@@ -80,6 +83,12 @@ This repo is the browser app only. The API, worker, MySQL and Redis live in [rel
 - Replay an event to selected destinations. Active destinations are preselected.
 - Every replay call sends a fresh `Idempotency-Key` (`crypto.randomUUID()`).
 - A `429 RATE_LIMITED` response (the hourly replay limit) shows the toast "Replay limit reached, try again later".
+
+### Members
+
+- `/app/settings/members` lists the owner, members and open invitations. The owner invites by email, revokes invitations and removes members. A member can leave.
+- `/invite?token=...` accepts an invitation, and survives signing in with another account.
+- A workspace switcher appears in the sidebar for people who belong to more than one workspace. An open tab moves to the user's own workspace when they lose access.
 
 ### Usage
 
@@ -334,6 +343,7 @@ CI runs the same build and lint. See [CONTRIBUTING.md](CONTRIBUTING.md) for the 
 | `npm run dev`     | `vite`         | Start the dev server on port 5173 with the backend proxy.       |
 | `npm run build`   | `vite build`   | Production build into `dist/`.                                  |
 | `npm run lint`    | `oxlint`       | Lint with oxlint (`react` and `oxc` plugins, `.oxlintrc.json`). |
+| `npm test`        | `node --test`  | Unit tests in `test/`, without extra packages.                  |
 | `npm run preview` | `vite preview` | Serve the built `dist/` locally.                                |
 
 ## Design system
@@ -370,14 +380,11 @@ No automated accessibility audit has been run.
 
 ## Known limitations
 
-- No automated frontend tests yet.
-- The UI has been checked by build, lint, dev-server fetches and a smoke test of the production stack. It has not been clicked through in a real browser. In particular, the CSP and the Socket.IO connection through nginx have not been checked in a real browser.
-- No refetch on socket reconnect. Events missed while disconnected appear on the next fallback poll (inspector, delivery page) or on reload (event page).
+- Automated tests cover the JSON formatter, the helpers and the API client, not the pages. Pages are checked by hand in Chrome.
 - The event panel refreshes only on `delivery.updated` pushes, so sweeper and replay transitions there show after a reload.
 - The landing page is static marketing content. Its `curl` sample uses the placeholder host `relay.dev`.
 - The production image serves plain HTTP. Behind plain HTTP, login fails with `500` because the backend's session cookie is `Secure`. Terminate TLS in front of nginx and send `X-Forwarded-Proto: https`.
 - nginx's error log can include an ingest slug on upstream errors. The access log is masked, the error log is not.
-- A browser `OPTIONS` preflight to an ingest URL is captured as an event by the backend, because ingest sends no CORS headers.
 
 The backend's own limitations are listed in its [README](https://github.com/parthgupta21/relay-backend#known-limitations).
 
