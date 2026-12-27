@@ -48,7 +48,9 @@ function DestinationDialog({ endpointId, destination, onClose, onSaved }) {
     e.preventDefault()
     setPending(true)
     setError(null)
-    const conditions = filter.filter(({ field }) => field.trim()).map(({ field, op, value }) => (op === 'exists' ? { field: field.trim(), op } : { field: field.trim(), op, value }))
+    const rows = filter.filter(({ field, op, value }) => field.trim() || value || op === 'exists')
+    setFilter(rows)
+    const conditions = rows.map(({ field, op, value }) => ({ field: field.trim(), op, ...(op !== 'exists' && { value }) }))
     const body = {
       name,
       url,
