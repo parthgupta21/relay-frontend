@@ -13,6 +13,7 @@ import EmptyState from '@/components/EmptyState'
 import ErrorMessage from '@/components/ErrorMessage'
 import MethodBadge from '@/components/MethodBadge'
 import PageHeader from '@/components/PageHeader'
+import SignatureCheck from '@/components/SignatureCheck'
 import StatusBadge from '@/components/StatusBadge'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -83,6 +84,8 @@ function SettingsTab({ endpoint, onChange, onRotate, onDelete }) {
         </div>
         <Button type="submit" disabled={saving}>Save changes</Button>
       </form>
+
+      <SignatureCheck endpoint={endpoint} onChange={onChange} />
 
       <div className="flex items-center justify-between gap-4 rounded-xl border bg-card p-5">
         <div>
