@@ -10,6 +10,7 @@ const STATES = {
   retry_scheduled: ['Retrying', 'text-info', 'bg-info'],
   succeeded: ['Succeeded', 'text-success', 'bg-success'],
   failed: ['Failed', 'text-destructive', 'bg-destructive'],
+  filtered: ['Filtered', 'text-muted-foreground', 'bg-muted-foreground'],
   success: ['Success', 'text-success', 'bg-success'],
   http_error: ['HTTP error', 'text-destructive', 'bg-destructive'],
   timeout: ['Timeout', 'text-destructive', 'bg-destructive'],
