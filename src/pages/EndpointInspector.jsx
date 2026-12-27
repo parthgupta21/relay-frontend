@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { AnimatePresence, motion } from 'motion/react'
-import { Inbox, RefreshCw } from 'lucide-react'
+import { Inbox, RefreshCw, SearchX } from 'lucide-react'
 import { toast } from 'sonner'
 import { deleteEndpoint, getEndpoint, rotateSlug, updateEndpoint } from '@/api/endpoints'
 import { listEvents } from '@/api/events'
@@ -28,7 +28,8 @@ import { useRealtimeConnected, useRealtimeEvent } from '@/hooks/useRealtime'
 import { cn, formatBytes, timeAgo } from '@/lib/utils'
 import { EventPanel } from '@/pages/EventDetail'
 
-const METHODS = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE']
+const METHODS = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'HEAD']
+const MAX_SEARCH_PAGES = 10
 const desktop = window.matchMedia('(min-width: 1024px)')
 
 function useIsDesktop() {
@@ -117,6 +118,8 @@ export default function EndpointInspector() {
   const [endpoint, setEndpoint] = useState(null)
   const [list, setList] = useState(null)
   const [method, setMethod] = useState('ALL')
+  const [searchText, setSearchText] = useState('')
+  const [search, setSearch] = useState('')
   const [selectedId, setSelectedId] = useState(null)
   const [error, setError] = useState(null)
   const [busy, setBusy] = useState(false)
@@ -126,7 +129,7 @@ export default function EndpointInspector() {
   const latestFetchNew = useRef(null)
 
   const methodFilter = method === 'ALL' ? undefined : method
-  const key = `${id}:${method}`
+  const key = `${id}:${method}:${search}`
   const currentKey = useRef(key)
   const events = list?.key === key ? list.events : null
   const nextCursor = list?.key === key ? list.nextCursor : null
@@ -142,8 +145,14 @@ export default function EndpointInspector() {
   }, [id])
 
   useEffect(() => {
+    const text = searchText.trim()
+    const timer = setTimeout(() => setSearch(text.length > 1 ? text : ''), 300)
+    return () => clearTimeout(timer)
+  }, [searchText])
+
+  useEffect(() => {
     let active = true
-    listEvents(id, { method: methodFilter })
+    listEvents(id, { method: methodFilter, search })
       .then((page) => {
         if (!active) return
         setList({ key, events: page.items, nextCursor: page.nextCursor })
@@ -153,7 +162,7 @@ export default function EndpointInspector() {
     return () => {
       active = false
     }
-  }, [id, methodFilter, key])
+  }, [id, methodFilter, search, key])
 
   useEffect(() => {
     latestFetchNew.current = fetchNew
@@ -171,11 +180,11 @@ export default function EndpointInspector() {
     }
     fetching.current = true
     try {
-      const page = await listEvents(id, { method: methodFilter, signal: AbortSignal.timeout(15000) })
+      const page = await listEvents(id, { method: methodFilter, search, signal: AbortSignal.timeout(15000) })
       setList((cur) => {
         if (cur?.key !== key) return key === currentKey.current ? { key, events: page.items, nextCursor: page.nextCursor } : cur
         const known = new Set(cur.events.map((e) => e.id))
-        if (!page.items.some((e) => known.has(e.id))) return { key, events: page.items, nextCursor: page.nextCursor }
+        if (!search && !page.items.some((e) => known.has(e.id))) return { key, events: page.items, nextCursor: page.nextCursor }
         return { ...cur, events: [...page.items.filter((e) => !known.has(e.id)), ...cur.events] }
       })
       setSelectedId((s) => s ?? page.items[0]?.id ?? null)
@@ -204,7 +213,10 @@ export default function EndpointInspector() {
   async function loadMore() {
     setBusy(true)
     try {
-      const page = await listEvents(id, { method: methodFilter, cursor: nextCursor })
+      let page = { items: [], nextCursor }
+      for (let i = 0; i < MAX_SEARCH_PAGES && page.nextCursor && !page.items.length; i++) {
+        page = await listEvents(id, { method: methodFilter, search, cursor: page.nextCursor })
+      }
       setList((cur) => (cur?.key === key ? { ...cur, events: [...cur.events, ...page.items], nextCursor: page.nextCursor } : cur))
     } catch (err) {
       setError(err)
@@ -223,6 +235,9 @@ export default function EndpointInspector() {
   }
 
   const activeId = selectedId ?? events?.[0]?.id
+  const loadMoreButton = nextCursor && (
+    <Button variant="outline" onClick={loadMore} disabled={busy}>{search ? 'Search older events' : 'Load more'}</Button>
+  )
 
   return (
     <div className="space-y-6">
@@ -262,7 +277,8 @@ export default function EndpointInspector() {
                 <span className="text-sm text-muted-foreground">Reconnecting</span>
               )}
             </span>
-            <div className="flex items-center gap-2">
+            <div className="flex min-w-0 flex-1 flex-wrap items-center justify-end gap-2">
+              <Input type="search" aria-label="Search events" placeholder="Search body or path" maxLength={200} className="w-full sm:w-64" value={searchText} onChange={(e) => setSearchText(e.target.value)} />
               <Select value={method} onValueChange={setMethod}>
                 <SelectTrigger className="w-36" aria-label="Filter by method"><SelectValue /></SelectTrigger>
                 <SelectContent>
@@ -281,6 +297,10 @@ export default function EndpointInspector() {
 
           {!events ? (
             !error && <Skeleton className="h-96 w-full" />
+          ) : events.length === 0 && (search || methodFilter) ? (
+            <EmptyState icon={SearchX} title="No matching events" description={nextCursor ? 'Nothing in the newest events. Older ones may still match.' : 'Try another text or method.'}>
+              {loadMoreButton}
+            </EmptyState>
           ) : events.length === 0 ? (
             <EmptyState icon={Inbox} title="No events yet" description="Send a request to the endpoint URL and it shows up here within seconds.">
               <CodeBlock label="curl" code={`curl -X POST ${endpoint.url} -d 'hello'`} className="mt-2 w-full max-w-xl text-left" />
@@ -315,11 +335,7 @@ export default function EndpointInspector() {
                     ))}
                   </AnimatePresence>
                 </ul>
-                {nextCursor && (
-                  <div className="mt-3 text-center">
-                    <Button variant="outline" onClick={loadMore} disabled={busy}>Load more</Button>
-                  </div>
-                )}
+                {nextCursor && <div className="mt-3 text-center">{loadMoreButton}</div>}
               </div>
               {isDesktop && activeId && (
                 <div className="min-w-0 rounded-xl border bg-card p-5">
