@@ -78,19 +78,21 @@ function DeliveriesChart({ series, bucket }) {
         <span>{formatBucket(series[0].start, bucket)}</span>
         <span>{formatBucket(series.at(-1).start, bucket)}</span>
       </div>
-      <table className="sr-only">
-        <caption>Deliveries created per {bucket} (UTC)</caption>
-        <thead>
-          <tr><th scope="col">Period</th><th scope="col">Succeeded</th><th scope="col">Failed</th><th scope="col">In progress</th></tr>
-        </thead>
-        <tbody>
-          {series.map((point) => (
-            <tr key={point.start}>
-              <th scope="row">{formatBucket(point.start, bucket)}</th><td>{point.succeeded}</td><td>{point.failed}</td><td>{point.inProgress}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      <div className="sr-only">
+        <table>
+          <caption>Deliveries created per {bucket} (UTC)</caption>
+          <thead>
+            <tr><th scope="col">Period</th><th scope="col">Succeeded</th><th scope="col">Failed</th><th scope="col">In progress</th></tr>
+          </thead>
+          <tbody>
+            {series.map((point) => (
+              <tr key={point.start}>
+                <th scope="row">{formatBucket(point.start, bucket)}</th><td>{point.succeeded}</td><td>{point.failed}</td><td>{point.inProgress}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </section>
   )
 }
