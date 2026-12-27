@@ -1,3 +1,4 @@
+import { useEffect } from 'react'
 import { Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { logout } from '@/api/auth'
 import { useMe } from '@/hooks/useMe'
@@ -31,6 +32,14 @@ function WorkspaceSuspended() {
 export default function RequireAuth() {
   const { me, loading, error } = useMe()
   const location = useLocation()
+  const navigate = useNavigate()
+
+  useEffect(() => {
+    const onSessionEnded = () =>
+      navigate('/login', { replace: true, state: { from: window.location.pathname, notice: 'Your session ended. Sign in to continue.' } })
+    window.addEventListener('relay:session-ended', onSessionEnded)
+    return () => window.removeEventListener('relay:session-ended', onSessionEnded)
+  }, [navigate])
 
   if (loading) {
     return (
