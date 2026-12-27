@@ -23,3 +23,21 @@ export function formatBytes(bytes) {
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`
   return `${(bytes / 1024 / 1024).toFixed(1)} MB`
 }
+
+const JSON_TOKEN = /"[^"\\]*(?:\\.[^"\\]*)*"|[{}[\]:,]|[^\s{}[\]:,"]+/g
+
+export function prettyJson(raw) {
+  let out = ''
+  let depth = 0
+  let previous = ''
+  for (const [token] of raw.matchAll(JSON_TOKEN)) {
+    const closing = token === '}' || token === ']'
+    const opened = previous === '{' || previous === '['
+    if (closing) depth--
+    if (closing ? !opened : opened || previous === ',') out += `\n${'  '.repeat(depth)}`
+    out += token === ':' ? ': ' : token
+    if (token === '{' || token === '[') depth++
+    previous = token
+  }
+  return out
+}

@@ -15,7 +15,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { Table, TableBody, TableCell, TableRow } from '@/components/ui/table'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useRealtimeEvent } from '@/hooks/useRealtime'
-import { formatBytes, timeAgo } from '@/lib/utils'
+import { formatBytes, prettyJson, timeAgo } from '@/lib/utils'
 
 const HEX_BYTES = 4096
 
@@ -67,7 +67,7 @@ function BodyViewer({ event }) {
 
   const raw = new TextDecoder('utf-8', { fatal: false }).decode(bytes)
   const views = [
-    ...(event.bodyJson !== null ? [['pretty', 'Pretty', JSON.stringify(event.bodyJson, null, 2)]] : []),
+    ...(event.bodyJson !== null ? [['pretty', 'Pretty', prettyJson(raw)]] : []),
     ['raw', 'Raw', raw],
     ['hex', bytes.length > HEX_BYTES ? 'Hex (first 4 KB)' : 'Hex', toHexDump(bytes)],
   ]
