@@ -200,12 +200,12 @@ export default function Analytics() {
             <Skeleton className="h-64 rounded-xl" />
           </div>
         )
-      ) : analytics.totals.deliveries === 0 ? (
+      ) : analytics.totals.deliveries === 0 && analytics.totals.filtered === 0 ? (
         <EmptyState icon={BarChart3} title="No deliveries in this window" description="Deliveries created in the selected window will show up here." />
       ) : (
         <>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <Stat label="Deliveries" value={analytics.totals.deliveries.toLocaleString()} hint={`${analytics.totals.attempts.toLocaleString()} attempts`} />
+            <Stat label="Deliveries" value={analytics.totals.deliveries.toLocaleString()} hint={`${analytics.totals.attempts.toLocaleString()} attempts${analytics.totals.filtered > 0 ? `, ${analytics.totals.filtered.toLocaleString()} filtered` : ''}`} />
             <Stat label="Success rate" value={formatRate(analytics.totals.succeeded, analytics.totals.failed)} hint="Excludes in progress" />
             <Stat label="Failed" value={analytics.totals.failed.toLocaleString()} hint={`${analytics.totals.inProgress.toLocaleString()} in progress`} />
             <Stat label="Latency p50 / p95" value={`${formatMs(analytics.totals.p50Ms)} / ${formatMs(analytics.totals.p95Ms)}`} hint="Milliseconds per attempt" />

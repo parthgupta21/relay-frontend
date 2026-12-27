@@ -11,6 +11,7 @@ import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Switch } from '@/components/ui/switch'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
@@ -32,22 +33,29 @@ function DestinationDialog({ endpointId, destination, onClose, onSaved }) {
   const [url, setUrl] = useState(destination?.url ?? '')
   const [timeoutMs, setTimeoutMs] = useState(destination?.timeoutMs ?? '')
   const [headers, setHeaders] = useState(Object.entries(destination?.customHeaders ?? {}))
+  const [filter, setFilter] = useState(() => (destination?.filter ?? []).map(({ field, op, value }) => ({ field, op, value: value === undefined ? '' : String(value) })))
   const [pending, setPending] = useState(false)
   const [error, setError] = useState(null)
 
   const urlError = error?.details?.find((d) => d.path === 'body.url')?.message
   const badHeader = error?.details?.find((d) => d.path.startsWith('body.customHeaders.'))?.path.slice('body.customHeaders.'.length)
+  const badCondition = error?.details?.find((d) => d.path.startsWith('body.filter.'))
   const setHeader = (index, position, value) =>
     setHeaders((rows) => rows.map((row, i) => (i === index ? row.with(position, value) : row)))
+  const setCondition = (index, change) => setFilter((rows) => rows.map((row, i) => (i === index ? { ...row, ...change } : row)))
 
   async function submit(e) {
     e.preventDefault()
     setPending(true)
     setError(null)
+    const rows = filter.filter(({ field, op, value }) => field.trim() || value || op === 'exists')
+    setFilter(rows)
+    const conditions = rows.map(({ field, op, value }) => ({ field: field.trim(), op, ...(op !== 'exists' && { value }) }))
     const body = {
       name,
       url,
       customHeaders: Object.fromEntries(headers.filter(([key]) => key.trim())),
+      filter: conditions.length ? conditions : null,
       ...(timeoutMs !== '' && { timeoutMs: Number(timeoutMs) }),
     }
     try {
@@ -102,7 +110,35 @@ function DestinationDialog({ endpointId, destination, onClose, onSaved }) {
             <Button type="button" variant="outline" size="sm" onClick={() => setHeaders((rows) => [...rows, ['', '']])}><Plus />Add header</Button>
             {badHeader && <p className="text-sm text-destructive">The name or value of “{badHeader}” cannot be sent as a header.</p>}
           </fieldset>
-          <ErrorMessage error={urlError || badHeader ? null : error} />
+          <fieldset className="space-y-2">
+            <legend className="text-sm font-medium">Filter</legend>
+            <p className="text-xs text-muted-foreground">Only events that match every condition are sent. Leave empty to send all events.</p>
+            {filter.map((row, i) => (
+              <div key={i} className="flex flex-wrap gap-2 sm:flex-nowrap">
+                <Input aria-label={`Condition ${i + 1} field`} className="font-mono" placeholder="body.type" value={row.field} onChange={(e) => setCondition(i, { field: e.target.value })} />
+                <Select value={row.op} onValueChange={(op) => setCondition(i, { op })}>
+                  <SelectTrigger className="w-28 shrink-0" aria-label={`Condition ${i + 1} rule`}>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="equals">is</SelectItem>
+                    <SelectItem value="not_equals">is not</SelectItem>
+                    <SelectItem value="exists">exists</SelectItem>
+                  </SelectContent>
+                </Select>
+                {row.op !== 'exists' && (
+                  <Input aria-label={`Condition ${i + 1} value`} className="font-mono" placeholder="payment.captured" value={row.value} onChange={(e) => setCondition(i, { value: e.target.value })} />
+                )}
+                <IconAction label="Remove condition" onClick={() => setFilter((rows) => rows.filter((_, j) => j !== i))}><X /></IconAction>
+              </div>
+            ))}
+            {filter.length < 10 && (
+              <Button type="button" variant="outline" size="sm" onClick={() => setFilter((rows) => [...rows, { field: '', op: 'equals', value: '' }])}><Plus />Add condition</Button>
+            )}
+            {badCondition && <p className="text-sm text-destructive">Condition {Number(badCondition.path.split('.')[2]) + 1}: {badCondition.message}</p>}
+            <p className="text-xs text-muted-foreground">Fields: <code className="font-mono">method</code>, <code className="font-mono">header.x-event</code> or <code className="font-mono">body.data.type</code>.</p>
+          </fieldset>
+          <ErrorMessage error={urlError || badHeader || badCondition ? null : error} />
           <DialogFooter>
             <Button type="button" variant="outline" onClick={onClose}>Cancel</Button>
             <Button type="submit" variant="brand" disabled={pending}>{destination ? 'Save' : 'Add destination'}</Button>
@@ -175,7 +211,7 @@ export default function DestinationsPanel({ endpointId }) {
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-sm text-muted-foreground">Every captured event is forwarded to each active destination.</p>
+        <p className="text-sm text-muted-foreground">Every captured event is forwarded to each active destination whose filter it matches.</p>
         <Button variant="brand" onClick={() => setEditing({})}><Plus />Add destination</Button>
       </div>
 
@@ -203,6 +239,9 @@ export default function DestinationsPanel({ endpointId }) {
                   )}
                 </div>
                 <span className="font-mono text-xs text-muted-foreground">{destination.timeoutMs} ms</span>
+                {destination.filter?.length ? (
+                  <span className="text-xs text-muted-foreground">{destination.filter.length} {destination.filter.length === 1 ? 'condition' : 'conditions'}</span>
+                ) : null}
                 <Switch checked={destination.isActive} disabled={toggling.includes(destination.id)} onCheckedChange={(on) => toggle(destination, on)} aria-label={`${destination.name} active`} />
                 <div className="flex">
                   {destination.isActive && (

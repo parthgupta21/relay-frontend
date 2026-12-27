@@ -158,7 +158,11 @@ export default function DeliveryDetail() {
       <section className="space-y-4">
         <h2 className="text-lg font-semibold">Attempts</h2>
         {delivery.attempts.length === 0 ? (
-          <p className="text-sm text-muted-foreground">No attempts yet. The first one starts shortly.</p>
+          <p className="text-sm text-muted-foreground">
+            {delivery.status === 'filtered'
+              ? 'This event did not match the destination\'s filter, so it was not sent. Replay sends it anyway.'
+              : 'No attempts yet. The first one starts shortly.'}
+          </p>
         ) : (
           <ol>
             {delivery.attempts.map((attempt, i) => (
