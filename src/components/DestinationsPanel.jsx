@@ -87,7 +87,7 @@ function DestinationDialog({ endpointId, destination, onClose, onSaved }) {
           </div>
           <div className="space-y-2">
             <Label htmlFor="destination-timeout">Timeout (ms)</Label>
-            <Input id="destination-timeout" type="number" min={1000} max={30000} step={500} placeholder="10000" value={timeoutMs} onChange={(e) => setTimeoutMs(e.target.value)} />
+            <Input id="destination-timeout" type="number" min={1000} max={30000} step={1} placeholder="10000" value={timeoutMs} onChange={(e) => setTimeoutMs(e.target.value)} />
           </div>
           <fieldset className="space-y-2">
             <legend className="text-sm font-medium">Custom headers</legend>
