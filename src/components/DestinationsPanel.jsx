@@ -20,7 +20,7 @@ function IconAction({ label, onClick, children }) {
   return (
     <Tooltip>
       <TooltipTrigger asChild>
-        <Button variant="ghost" size="icon-sm" onClick={onClick} aria-label={label}>{children}</Button>
+        <Button type="button" variant="ghost" size="icon-sm" onClick={onClick} aria-label={label}>{children}</Button>
       </TooltipTrigger>
       <TooltipContent>{label}</TooltipContent>
     </Tooltip>
