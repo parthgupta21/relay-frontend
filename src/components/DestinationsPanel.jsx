@@ -7,6 +7,7 @@ import EmptyState from '@/components/EmptyState'
 import ErrorMessage from '@/components/ErrorMessage'
 import SecretDialog from '@/components/SecretDialog'
 import StatusBadge from '@/components/StatusBadge'
+import TimeAgo from '@/components/TimeAgo'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
@@ -16,7 +17,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { Switch } from '@/components/ui/switch'
 import { Textarea } from '@/components/ui/textarea'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
-import { timeAgo } from '@/lib/utils'
+import { count, timeAgo } from '@/lib/utils'
 
 function IconAction({ label, onClick, children }) {
   return (
@@ -274,13 +275,13 @@ export default function DestinationsPanel({ endpointId }) {
                   {destination.failingSince && (
                     <p className="text-xs text-muted-foreground">
                       {failingFor.includes('ago') ? 'Failing, first seen ' : 'No successful delivery since '}
-                      <time dateTime={destination.failingSince} title={new Date(destination.failingSince).toLocaleString()}>{failingFor}</time>
+                      <TimeAgo value={destination.failingSince} />
                     </p>
                   )}
                 </div>
                 <span className="font-mono text-xs text-muted-foreground">{destination.timeoutMs} ms</span>
                 {destination.filter?.length ? (
-                  <span className="text-xs text-muted-foreground">{destination.filter.length} {destination.filter.length === 1 ? 'condition' : 'conditions'}</span>
+                  <span className="text-xs text-muted-foreground">{count(destination.filter.length, 'condition')}</span>
                 ) : null}
                 <Switch checked={destination.isActive} disabled={toggling.includes(destination.id)} onCheckedChange={(on) => toggle(destination, on)} aria-label={`${destination.name} active`} />
                 <div className="flex">

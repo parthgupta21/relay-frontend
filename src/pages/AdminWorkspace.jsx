@@ -13,6 +13,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+import { count } from '@/lib/utils'
 
 const LIMIT_FIELDS = [
   ['maxEndpoints', 'Endpoints', 1, 1000],
@@ -71,7 +72,7 @@ function LimitsForm({ workspace, onSaved }) {
         })}
       </div>
       {Number(values.retentionDays) < limits.retentionDays && (
-        <p className="text-sm text-warning">Lowering retention purges events older than {values.retentionDays} days on the next retention run.</p>
+        <p className="text-sm text-warning">Lowering retention purges events older than {count(Number(values.retentionDays), 'day')} on the next retention run.</p>
       )}
       <Button type="submit" disabled={saving || workspace.status === 'deleted' || Object.keys(changed).length === 0}>Save limits</Button>
     </form>

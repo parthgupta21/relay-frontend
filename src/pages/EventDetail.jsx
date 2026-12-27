@@ -10,12 +10,13 @@ import MethodBadge from '@/components/MethodBadge'
 import PageHeader from '@/components/PageHeader'
 import ReplayDialog from '@/components/ReplayDialog'
 import StatusBadge, { ManualTag } from '@/components/StatusBadge'
+import TimeAgo from '@/components/TimeAgo'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Table, TableBody, TableCell, TableRow } from '@/components/ui/table'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useRealtimeEvent } from '@/hooks/useRealtime'
-import { formatBytes, prettyJson, timeAgo } from '@/lib/utils'
+import { formatBytes, prettyJson } from '@/lib/utils'
 
 const HEX_BYTES = 4096
 
@@ -145,7 +146,7 @@ export function EventPanel({ id, onLoad }) {
           <h2 className="break-all font-mono text-base font-semibold">{event.queryString ? `${event.path}?${event.queryString}` : event.path}</h2>
         </div>
         <div className="flex flex-wrap gap-2">
-          <Chip label="Received"><time dateTime={event.receivedAt} title={new Date(event.receivedAt).toLocaleString()}>{timeAgo(event.receivedAt)}</time></Chip>
+          <Chip label="Received"><TimeAgo value={event.receivedAt} /></Chip>
           <Chip label="Size">{formatBytes(event.bodySize)}</Chip>
           <Chip label="Type">{event.contentType ?? 'none'}</Chip>
           <Chip label="IP">{event.sourceIp}</Chip>

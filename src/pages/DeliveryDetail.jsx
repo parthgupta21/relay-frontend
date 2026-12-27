@@ -4,13 +4,14 @@ import { RotateCw } from 'lucide-react'
 import { toast } from 'sonner'
 import { getDelivery, replayDelivery } from '@/api/deliveries'
 import ErrorMessage from '@/components/ErrorMessage'
+import LoadError from '@/components/LoadError'
 import PageHeader from '@/components/PageHeader'
 import StatusBadge, { ManualTag } from '@/components/StatusBadge'
+import TimeAgo from '@/components/TimeAgo'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { usePolling } from '@/hooks/usePolling'
 import { useRealtimeConnected, useRealtimeEvent } from '@/hooks/useRealtime'
-import { timeAgo } from '@/lib/utils'
 
 const IN_PROGRESS = ['pending', 'in_flight', 'retry_scheduled']
 
@@ -50,7 +51,7 @@ function Attempt({ attempt, last }) {
           <StatusBadge status={attempt.outcome} />
           {attempt.responseStatus !== null && <span className="font-mono text-sm">HTTP {attempt.responseStatus}</span>}
           <span className="font-mono text-xs text-muted-foreground">{attempt.durationMs} ms</span>
-          <time className="text-xs text-muted-foreground" dateTime={attempt.startedAt} title={new Date(attempt.startedAt).toLocaleString()}>{timeAgo(attempt.startedAt)}</time>
+          <TimeAgo className="text-xs text-muted-foreground" value={attempt.startedAt} />
         </div>
         {attempt.errorMessage && <p className="break-words text-sm text-destructive">{attempt.errorMessage}</p>}
         {hasResponse && (
@@ -121,7 +122,7 @@ export default function DeliveryDetail() {
   usePolling(() => delivery && IN_PROGRESS.includes(delivery.status) && reload(), connected ? 30000 : 5000)
 
   if (delivery?.id !== id) {
-    if (error) return <ErrorMessage error={error} />
+    if (error) return <LoadError error={error} />
     return (
       <div className="space-y-4">
         <Skeleton className="h-10 w-1/2" />

@@ -11,10 +11,12 @@ import CopyButton from '@/components/CopyButton'
 import DestinationsPanel from '@/components/DestinationsPanel'
 import EmptyState from '@/components/EmptyState'
 import ErrorMessage from '@/components/ErrorMessage'
+import LoadError from '@/components/LoadError'
 import MethodBadge from '@/components/MethodBadge'
 import PageHeader from '@/components/PageHeader'
 import SignatureCheck from '@/components/SignatureCheck'
 import StatusBadge from '@/components/StatusBadge'
+import TimeAgo from '@/components/TimeAgo'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -25,7 +27,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { usePolling } from '@/hooks/usePolling'
 import { useRealtimeConnected, useRealtimeEvent } from '@/hooks/useRealtime'
-import { cn, formatBytes, timeAgo } from '@/lib/utils'
+import { cn, formatBytes } from '@/lib/utils'
 import { EventPanel } from '@/pages/EventDetail'
 
 const METHODS = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'HEAD']
@@ -224,7 +226,7 @@ export default function EndpointInspector() {
     setBusy(false)
   }
 
-  if (error && !endpoint) return <ErrorMessage error={error} />
+  if (error && !endpoint) return <LoadError error={error} />
   if (!endpoint) {
     return (
       <div className="space-y-6">
@@ -327,7 +329,7 @@ export default function EndpointInspector() {
                             <span className="min-w-0 flex-1 truncate font-mono text-xs">{event.path}</span>
                           </span>
                           <span className="flex justify-between text-xs text-muted-foreground">
-                            <time dateTime={event.receivedAt} title={new Date(event.receivedAt).toLocaleString()}>{timeAgo(event.receivedAt)}</time>
+                            <TimeAgo value={event.receivedAt} />
                             <span>{formatBytes(event.bodySize)}</span>
                           </span>
                         </Link>

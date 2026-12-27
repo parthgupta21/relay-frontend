@@ -11,7 +11,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Skeleton } from '@/components/ui/skeleton'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import { cn } from '@/lib/utils'
+import { cn, count } from '@/lib/utils'
 
 const ALL_ENDPOINTS = 'all'
 
@@ -249,7 +249,7 @@ export default function Analytics() {
               </TableBody>
             </Table>
           </section>
-          <p className="text-xs text-muted-foreground">Delivery history older than {analytics.retentionDays} days is purged.</p>
+          <p className="text-xs text-muted-foreground">Delivery history older than {count(analytics.retentionDays, 'day')} is purged.</p>
         </>
       )}
     </div>

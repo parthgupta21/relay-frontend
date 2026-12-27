@@ -18,6 +18,8 @@ export function timeAgo(iso) {
   return relativeTime.format(Math.round(seconds / size), unit)
 }
 
+export const count = (n, noun) => `${n} ${noun}${n === 1 ? '' : 's'}`
+
 export function formatBytes(bytes) {
   if (bytes < 1024) return `${bytes} B`
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`
