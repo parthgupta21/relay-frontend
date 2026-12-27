@@ -36,6 +36,7 @@ function DestinationDialog({ endpointId, destination, onClose, onSaved }) {
   const [error, setError] = useState(null)
 
   const urlError = error?.details?.find((d) => d.path === 'body.url')?.message
+  const badHeader = error?.details?.find((d) => d.path.startsWith('body.customHeaders.'))?.path.slice('body.customHeaders.'.length)
   const setHeader = (index, position, value) =>
     setHeaders((rows) => rows.map((row, i) => (i === index ? row.with(position, value) : row)))
 
@@ -99,8 +100,9 @@ function DestinationDialog({ endpointId, destination, onClose, onSaved }) {
               </div>
             ))}
             <Button type="button" variant="outline" size="sm" onClick={() => setHeaders((rows) => [...rows, ['', '']])}><Plus />Add header</Button>
+            {badHeader && <p className="text-sm text-destructive">The name or value of “{badHeader}” cannot be sent as a header.</p>}
           </fieldset>
-          <ErrorMessage error={urlError ? null : error} />
+          <ErrorMessage error={urlError || badHeader ? null : error} />
           <DialogFooter>
             <Button type="button" variant="outline" onClick={onClose}>Cancel</Button>
             <Button type="submit" variant="brand" disabled={pending}>{destination ? 'Save' : 'Add destination'}</Button>
