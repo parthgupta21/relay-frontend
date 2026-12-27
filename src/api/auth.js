@@ -14,3 +14,6 @@ export const forgotPassword = (email) =>
 export const resetPassword = (token, password) =>
   apiFetch('/auth/reset-password', { method: 'POST', body: { token, password } })
 export const getMe = () => apiFetch('/auth/me')
+export const listWorkspaces = () => apiFetch('/auth/workspaces')
+export const switchWorkspace = (workspaceId) =>
+  apiFetch('/auth/switch-workspace', { method: 'POST', body: { workspaceId } })

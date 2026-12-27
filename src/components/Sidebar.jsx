@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
 import { Link, NavLink, useLocation } from 'react-router-dom'
-import { BarChart3, Gauge, KeyRound, LogOut, Moon, Shield, Sun, UserRound, Webhook } from 'lucide-react'
+import { BarChart3, Gauge, KeyRound, LogOut, Moon, Shield, Sun, UserRound, Users, Webhook } from 'lucide-react'
+import { toast } from 'sonner'
+import { listWorkspaces, switchWorkspace } from '@/api/auth'
 import { listEndpoints } from '@/api/endpoints'
 import { getUsage } from '@/api/usage'
 import Logo from '@/components/Logo'
@@ -8,6 +10,7 @@ import UsageMeter from '@/components/UsageMeter'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { useTheme } from '@/hooks/useTheme'
 import { cn } from '@/lib/utils'
 
@@ -19,6 +22,41 @@ function Item({ to, icon: Icon, label }) {
     >
       <Icon className="size-4" />{label}
     </NavLink>
+  )
+}
+
+function WorkspaceSwitcher({ current }) {
+  const [workspaces, setWorkspaces] = useState([])
+
+  useEffect(() => {
+    let active = true
+    listWorkspaces()
+      .then(({ items }) => active && setWorkspaces(items))
+      .catch(() => {})
+    return () => {
+      active = false
+    }
+  }, [])
+
+  async function change(id) {
+    try {
+      await switchWorkspace(id)
+      window.location.assign('/app/endpoints')
+    } catch (err) {
+      toast.error(err.message)
+    }
+  }
+
+  if (workspaces.length < 2) return null
+  return (
+    <Select value={current} onValueChange={change}>
+      <SelectTrigger className="w-full" aria-label="Workspace"><SelectValue /></SelectTrigger>
+      <SelectContent>
+        {workspaces.map(({ id, role, ownerEmail }) => (
+          <SelectItem key={id} value={id}>{role === 'owner' ? 'My workspace' : ownerEmail}</SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
   )
 }
 
@@ -45,11 +83,13 @@ export default function Sidebar({ me, onLogout, loggingOut }) {
   return (
     <div className="flex h-full flex-col gap-6 p-4">
       <Logo to="/app/endpoints" className="px-1" />
+      <WorkspaceSwitcher current={me.workspace.id} />
       <nav aria-label="App" className="flex flex-col gap-1">
         <Item to="/app/endpoints" icon={Webhook} label="Endpoints" />
         <Item to="/app/usage" icon={Gauge} label="Usage" />
         <Item to="/app/analytics" icon={BarChart3} label="Analytics" />
-        <Item to="/app/settings/tokens" icon={KeyRound} label="API tokens" />
+        <Item to="/app/settings/members" icon={Users} label="Members" />
+        {me.workspace.role === 'owner' && <Item to="/app/settings/tokens" icon={KeyRound} label="API tokens" />}
         {me.user.isOperator && <Item to="/app/admin" icon={Shield} label="Admin" />}
       </nav>
       <div className="mt-auto space-y-4">
