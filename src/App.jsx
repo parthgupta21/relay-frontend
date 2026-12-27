@@ -16,8 +16,10 @@ import EndpointInspector from '@/pages/EndpointInspector'
 import Endpoints from '@/pages/Endpoints'
 import EventDetail from '@/pages/EventDetail'
 import ForgotPassword from '@/pages/ForgotPassword'
+import Invite from '@/pages/Invite'
 import Landing from '@/pages/Landing'
 import Login from '@/pages/Login'
+import Members from '@/pages/Members'
 import NotFound from '@/pages/NotFound'
 import Register from '@/pages/Register'
 import ResetPassword from '@/pages/ResetPassword'
@@ -41,6 +43,7 @@ export default function App() {
             <Route path="/login" element={<Login />} />
             <Route path="/forgot-password" element={<ForgotPassword />} />
             <Route path="/reset-password" element={<ResetPassword />} />
+            <Route path="/invite" element={<Invite />} />
             <Route path="/endpoints" element={<LegacyRedirect to="/app/endpoints" />} />
             <Route path="/endpoints/:id" element={<LegacyRedirect to="/app/endpoints/:id" />} />
             <Route path="/events/:id" element={<LegacyRedirect to="/app/events/:id" />} />
@@ -53,6 +56,7 @@ export default function App() {
               <Route path="usage" element={<Usage />} />
               <Route path="analytics" element={<Analytics />} />
               <Route path="settings/tokens" element={<ApiTokens />} />
+              <Route path="settings/members" element={<Members />} />
               <Route path="settings/account" element={<Account />} />
               <Route path="admin" element={<RequireOperator />}>
                 <Route index element={<AdminWorkspaces />} />

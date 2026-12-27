@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Outlet, useNavigate } from 'react-router-dom'
 import { Menu } from 'lucide-react'
-import { logout } from '@/api/auth'
+import { getMe, logout } from '@/api/auth'
 import Logo from '@/components/Logo'
 import Sidebar from '@/components/Sidebar'
 import VerifyBanner from '@/components/VerifyBanner'
@@ -13,20 +13,32 @@ export default function AppLayout({ me }) {
   const navigate = useNavigate()
   const [loggingOut, setLoggingOut] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
+  const workspaceId = me.workspace.id
 
   useEffect(() => {
     let timer
     const retry = () => {
       timer = setTimeout(() => socket.connect(), 5000)
     }
+    const onDisconnect = (reason) => {
+      if (reason !== 'io server disconnect') return
+      getMe()
+        .then(({ workspace }) => (workspace.id === workspaceId ? socket.connect() : window.location.assign('/app/endpoints')))
+        .catch(({ status }) => {
+          if (status === 403) window.location.reload()
+          else if (status !== 401) retry()
+        })
+    }
     socket.on('connect_error', retry)
+    socket.on('disconnect', onDisconnect)
     socket.connect()
     return () => {
       clearTimeout(timer)
       socket.off('connect_error', retry)
+      socket.off('disconnect', onDisconnect)
       socket.disconnect()
     }
-  }, [])
+  }, [workspaceId])
 
   async function handleLogout() {
     setLoggingOut(true)
