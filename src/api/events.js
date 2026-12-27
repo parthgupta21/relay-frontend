@@ -1,9 +1,10 @@
 import { apiFetch } from './client'
 
-export function listEvents(endpointId, { limit = 50, cursor, method, signal } = {}) {
+export function listEvents(endpointId, { limit = 50, cursor, method, search, signal } = {}) {
   const params = new URLSearchParams({ limit })
   if (cursor) params.set('cursor', cursor)
   if (method) params.set('method', method)
+  if (search) params.set('search', search)
   return apiFetch(`/endpoints/${endpointId}/events?${params}`, { signal })
 }
 
