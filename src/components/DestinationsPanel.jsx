@@ -14,6 +14,7 @@ import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Switch } from '@/components/ui/switch'
+import { Textarea } from '@/components/ui/textarea'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { timeAgo } from '@/lib/utils'
 
@@ -34,20 +35,32 @@ function DestinationDialog({ endpointId, destination, onClose, onSaved }) {
   const [timeoutMs, setTimeoutMs] = useState(destination?.timeoutMs ?? '')
   const [headers, setHeaders] = useState(Object.entries(destination?.customHeaders ?? {}))
   const [filter, setFilter] = useState(() => (destination?.filter ?? []).map(({ field, op, value }) => ({ field, op, value: value === undefined ? '' : String(value) })))
+  const [forwardPath, setForwardPath] = useState(destination?.forwardPath ?? false)
+  const [template, setTemplate] = useState(destination?.template ? JSON.stringify(destination.template, null, 2) : '')
+  const [templateError, setTemplateError] = useState(null)
   const [pending, setPending] = useState(false)
   const [error, setError] = useState(null)
 
   const urlError = error?.details?.find((d) => d.path === 'body.url')?.message
   const badHeader = error?.details?.find((d) => d.path.startsWith('body.customHeaders.'))?.path.slice('body.customHeaders.'.length)
   const badCondition = error?.details?.find((d) => d.path.startsWith('body.filter.'))
+  const badTemplate = templateError ?? error?.details?.find((d) => d.path === 'body.template')?.message
   const setHeader = (index, position, value) =>
     setHeaders((rows) => rows.map((row, i) => (i === index ? row.with(position, value) : row)))
   const setCondition = (index, change) => setFilter((rows) => rows.map((row, i) => (i === index ? { ...row, ...change } : row)))
 
   async function submit(e) {
     e.preventDefault()
-    setPending(true)
     setError(null)
+    setTemplateError(null)
+    let parsedTemplate = null
+    try {
+      if (template.trim()) parsedTemplate = JSON.parse(template)
+    } catch (err) {
+      setTemplateError(`Not valid JSON: ${err.message}`)
+      return
+    }
+    setPending(true)
     const rows = filter.filter(({ field, op, value }) => field.trim() || value || op === 'exists')
     setFilter(rows)
     const conditions = rows.map(({ field, op, value }) => ({ field: field.trim(), op, ...(op !== 'exists' && { value }) }))
@@ -56,6 +69,8 @@ function DestinationDialog({ endpointId, destination, onClose, onSaved }) {
       url,
       customHeaders: Object.fromEntries(headers.filter(([key]) => key.trim())),
       filter: conditions.length ? conditions : null,
+      forwardPath,
+      template: parsedTemplate,
       ...(timeoutMs !== '' && { timeoutMs: Number(timeoutMs) }),
     }
     try {
@@ -138,7 +153,32 @@ function DestinationDialog({ endpointId, destination, onClose, onSaved }) {
             {badCondition && <p className="text-sm text-destructive">Condition {Number(badCondition.path.split('.')[2]) + 1}: {badCondition.message}</p>}
             <p className="text-xs text-muted-foreground">Fields: <code className="font-mono">method</code>, <code className="font-mono">header.x-event</code> or <code className="font-mono">body.data.type</code>.</p>
           </fieldset>
-          <ErrorMessage error={urlError || badHeader || badCondition ? null : error} />
+          <div className="space-y-2">
+            <Label htmlFor="destination-template">Body template</Label>
+            <Textarea
+              id="destination-template"
+              rows={4}
+              spellCheck={false}
+              placeholder={'{ "text": "Order {{body.id}} is {{body.status}}" }'}
+              className="font-mono"
+              value={template}
+              onChange={(e) => setTemplate(e.target.value)}
+              aria-invalid={Boolean(badTemplate)}
+              aria-describedby="destination-template-hint"
+            />
+            {badTemplate && <p className="text-sm text-destructive">{badTemplate}</p>}
+            <p id="destination-template-hint" className="text-xs text-muted-foreground">
+              JSON to send instead of the original body. Use <code className="font-mono">{'{{body.id}}'}</code>, <code className="font-mono">{'{{header.x-event}}'}</code> or <code className="font-mono">{'{{event.id}}'}</code>. Leave empty to send the original.
+            </p>
+          </div>
+          <div className="flex items-center justify-between gap-4">
+            <div>
+              <Label htmlFor="destination-forward-path">Add the captured path and query to the URL</Label>
+              <p className="mt-1 text-xs text-muted-foreground">The sender chooses that path. Turn it on only if every path below your URL may be called.</p>
+            </div>
+            <Switch id="destination-forward-path" checked={forwardPath} onCheckedChange={setForwardPath} />
+          </div>
+          <ErrorMessage error={urlError || badHeader || badCondition || badTemplate ? null : error} />
           <DialogFooter>
             <Button type="button" variant="outline" onClick={onClose}>Cancel</Button>
             <Button type="submit" variant="brand" disabled={pending}>{destination ? 'Save' : 'Add destination'}</Button>
